@@ -24,10 +24,13 @@ void runSimulation(int& playerFloor, int& playerRoom,
                             cin>>playerFloor;
                             cout<<"Start Room :";
                             cin>>playerRoom;
-                            if(!cin)
-                            { 
-                                return;
-                            }
+                           if (!cin)
+                                      {
+                                 cout << "Invalid input! Enter numbers only." << endl;
+                                 cin.clear();
+                                   cin.ignore(1000, '\n');
+                            continue;
+                                }
                          if(validateStartingRoom(playerFloor, playerRoom,
                           horizontalConn))
                           {
@@ -61,10 +64,15 @@ void runSimulation(int& playerFloor, int& playerRoom,
         {
             int to_f;
             int to_r;
-            cout<<"Enter the target floor : ";
-            cin>>to_f;
-            cout<<"Enter the target room : ";
-            cin>>to_r;
+            cout<<"Enter the target floor then target room : "<<endl;
+            if (!(cin >> to_f >> to_r))
+           {
+                   cout << "Invalid input! Please enter numbers only." << endl;
+                       cin.clear();
+                     cin.ignore(1000, '\n');
+                         continue;
+            }
+
             handleMoveCommand(to_f, to_r,
                        playerFloor, playerRoom,
                        energy, time,
@@ -85,12 +93,17 @@ void runSimulation(int& playerFloor, int& playerRoom,
         else if(stringEquals(Command,"collect"))
         { char symbol;
             cin>>symbol;
-            handleCollectCommand(symbol, playerFloor, playerRoom,
+            bool picked=handleCollectCommand(symbol, playerFloor, playerRoom,
                           energy, time, score,
                           roomEntities,
                           entityCounts[playerFloor-1][playerRoom-1],
                           inventory,inventoryCount,
                           objectives);
+                          if(picked&&symbol==ENT_EMERGENCY_CARD)
+                          {
+                            emergencyTripsLeft=3;
+                            cout<<"The card grants 3 emergency trips on lift 2."<<endl;
+                          }
         }
         else if(stringEquals(Command,"use"))
         { 
@@ -106,15 +119,25 @@ void runSimulation(int& playerFloor, int& playerRoom,
         char code[MAX_NAME_LEN];
         cin>>code;
 
-        handleUnlockCabinetCommand(code,playerFloor,playerRoom,
+        if(handleUnlockCabinetCommand(code,playerFloor,playerRoom,
                                 objectives, score,roomEntities,
-                                entityCounts[playerFloor-1][playerRoom-1]);
+                                entityCounts[playerFloor-1][playerRoom-1]))
+                                {
+                                    applyResourceDelta(energy,time,COST_ITEM_USE_ENERGY,COST_ITEM_USE_TIME);
+                                }
        }
        else
        {
          cout<<"Unknown command "<<endl;
        }
-       
+       if(playerFloor==5 && playerRoom==2 && objectives[OBJ_PASSENGER_RESCUED]&&objectives[OBJ_TRAIN_KEY]&&!objectives[OBJ_TRAIN_PREPARED])
+       {
+        objectives[OBJ_TRAIN_PREPARED]=true;
+        applyScoreDelta(score,SCORE_PREPARE_TRAIN);
+        objectives[OBJ_MISSION_WON]=true;
+        applyScoreDelta(score,SCORE_MISSION_VICTORY);
+       }
+
     if(checkEndConditions(energy,time,objectives))  
     {
     //  writeGameSummaryReport();
@@ -125,8 +148,6 @@ void runSimulation(int& playerFloor, int& playerRoom,
     }           
 
     }
-
-
 
 bool handleMoveCommand(int targetFloor, int targetRoom,
                        int& currentFloor, int& currentRoom,
@@ -164,7 +185,7 @@ bool handleMoveCommand(int targetFloor, int targetRoom,
                 }
                  else if(connection_type=='2')
                 {
-                    cout<<"Lift 2 is not Working and you have no emergency trips."<<endl;
+                    cout<<"Lift 2 needs the installed fuse and Lift pass or an emergency trips."<<endl;
                 }
                  return false;
                  }
@@ -193,7 +214,8 @@ bool handleMoveCommand(int targetFloor, int targetRoom,
                   }
                 
                   
-                if(connection_type=='2' && lift2Operational==false)
+                bool normalLift = lift2Operational && hasItem(inventory,inventoryCount,ENT_LIFT_PASS);
+                if(connection_type=='2' && !normalLift)
                 {
                     emergencyTripsLeft=emergencyTripsLeft-1;
                 }  
@@ -281,13 +303,12 @@ bool handleCollectCommand(char itemSymbol, int currentFloor, int currentRoom,
                            
                         
 
-                        if(!addItem(inventory,inventoryCount, itemSymbol))
+                        bool autoUse=(itemSymbol==ENT_ENERGY_PACK||itemSymbol==ENT_EMERGENCY_TOOLKIT||itemSymbol==ENT_OBSERVATION_TOKEN);
+                        if(!autoUse && !addItem(inventory,inventoryCount, itemSymbol))
                         {
                             cout<<"The inventory has no space "<<endl;
                             return false;
                         }
-                        
-                      
 
 
     for(int j=pos; j<entityCount-1; j++)
@@ -299,7 +320,54 @@ bool handleCollectCommand(char itemSymbol, int currentFloor, int currentRoom,
     entityCount--;
 
     applyResourceDelta(energy,  time, COST_ITEM_PICKUP_ENERGY, COST_ITEM_PICKUP_TIME);
-    
+                      
+
+    if(itemSymbol==ENT_MASTER_KEY && !objectives[OBJ_MASTER_KEY])
+        {
+            objectives[OBJ_MASTER_KEY]=true;
+           applyScoreDelta(score, SCORE_KEY_COLLECT);
+           cout<<"You found Master Key."<<endl;
+        }
+         if(itemSymbol==ENT_ENERGY_PACK)
+                        {
+
+                            applyResourceDelta(energy,time,BONUS_ENERGY_PACK,0);
+                            cout<<"You have used the energy pack."<<endl;
+                            return true;
+
+                        }
+                        else if(itemSymbol==ENT_EMERGENCY_TOOLKIT)
+                        {
+                            applyResourceDelta(energy,time,BONUS_EMERGENCY_TOOLKIT,0);
+                            cout<<"You have used Emergency toolkit ."<<endl;
+                            return true;
+                            
+                        }
+                        else if(itemSymbol==ENT_OBSERVATION_TOKEN)
+                        {
+                             applyResourceDelta(energy,time,0,BONUS_OBSERVATION_TOKEN);
+                            cout<<"You have used Observation Token ."<<endl;
+                            return true;
+                            
+                        }
+            if(itemSymbol==ENT_LIFT_PASS && !objectives[OBJ_LIFT_PASS])
+        {
+            objectives[OBJ_LIFT_PASS]=true;
+           applyScoreDelta(score, SCORE_LIFT_PASS);
+           cout<<"Now you have the lift pass."<<endl;
+        }
+          if(itemSymbol==ENT_FUSE && !objectives[OBJ_FUSE_COLLECTED])
+        {
+            objectives[OBJ_FUSE_COLLECTED]=true;
+           cout<<"Now have the FUSE."<<endl;
+        }
+          if(itemSymbol==ENT_CAT_CARRIER && !objectives[OBJ_CAT_CARRIER])
+        {
+            objectives[OBJ_CAT_CARRIER]=true;
+          
+           cout<<"Now you have the cat carrier."<<endl;
+        }
+        
     return true;
         }     
                        
@@ -307,19 +375,128 @@ bool handleCollectCommand(char itemSymbol, int currentFloor, int currentRoom,
 bool handleUseCommand(char itemSymbol, int currentFloor, int currentRoom,
                       int& energy, int& time, int& score,
                       char inventory[MAX_INVENTORY_CAPACITY], int& inventoryCount,
-                      bool objectives[NUM_OBJECTIVES]){
+                      bool objectives[NUM_OBJECTIVES])
+                      {
+                        if(!hasItem(inventory,inventoryCount,itemSymbol))
+                        {
+                            cout<<"You don't have this item ."<<endl;
+                            return false;
+                        }
+                        if(itemSymbol==ENT_MEDICAL_KIT)
+                        {
+                            if(currentFloor==4 && currentRoom==1)
+                            {
+                            applyResourceDelta(energy,time,COST_ITEM_USE_ENERGY,COST_ITEM_USE_TIME);
+                            removeItem(inventory,inventoryCount,itemSymbol);
+                            cout<<"You have used Medical Kit."<<endl;
+                            applyScoreDelta(score,SCORE_RESCUE_PASSENGER);
+                            objectives[OBJ_PASSENGER_RESCUED]=true;
+                            return true;
+                            }
+                            else
+                            {
+                                cout<<"Medical kit cannot use here"<<endl;
+                                return false;
+                            }
+                        }
+                        else if(itemSymbol==ENT_CAT_CARRIER)
+                        {
+                            if(currentFloor==3 && currentRoom==3)
+                            {
+                            applyResourceDelta(energy,time,COST_ITEM_USE_ENERGY,COST_ITEM_USE_TIME);
+                            removeItem(inventory,inventoryCount,itemSymbol);
+                            cout<<"You have used Cat Carrier."<<endl;
+                            applyScoreDelta(score,SCORE_SECURE_CAT);
+                            objectives[OBJ_CAT_SECURED]=true;
+                            return true;
+                            }
+                            else
+                            {
+                                cout<<"CAT carrier cannot use here."<<endl;
+                                return false;
+                            }
+                            
+                        }
+                        else if(itemSymbol==ENT_FUSE)
+                        {
+                         if(currentFloor==3 && currentRoom==4)
+                            {
+                                if(installFuseControlPanel(inventory,inventoryCount,
+                                objectives, score))
+                                 {
+                                    applyResourceDelta(energy,time,COST_ITEM_USE_ENERGY,COST_ITEM_USE_TIME);
+                                    cout<<"You Installed the Fuse."<<endl;
+                                  return true;
+                                  }
+                               cout<<"You cannot install fuse."<<endl;
+                              return false;
+                            }
+                            else{
+                                cout<<"The Fuse can be use in Room 4, Floor 3"<<endl;
+                                return false;
+                            }
+                
+                        }
+                        
+                        cout<<"You cannot use that."<<endl;
                         return false;
+                        
+
                        }
 
 bool handleUnlockCabinetCommand(const char* code, int currentFloor, int currentRoom,
                                 bool objectives[NUM_OBJECTIVES], int& score,
                                 char roomEntities[NUM_FLOORS][ROOMS_PER_FLOOR][MAX_ENTITIES_PER_ROOM],
-                                int& entityCount){
-                        return false;
-                       }
+                                int& entityCount)
+        {
+            (void)roomEntities;
+            (void)entityCount;
+        if(currentFloor!=5 || currentRoom!=1)  
+        {
+            cout<<"There is no cabinet here ."<<endl;
+            return false;
+        } 
+        else
+        {
+            if(objectives[OBJ_CABINET_UNLOCKED])
+            {
+                cout<<"The Cabinet is already open ."<<endl;
+                return false;
+            }
+            else if(verifyCabinetCode(code,objectives)==false)
+            {
+                cout<<"Wrong code , or you have not entered correct clue number ."<<endl;
+                return false;
+            }
+            else
+            {
+                objectives[OBJ_CABINET_UNLOCKED]=true;
+                applyScoreDelta(score,SCORE_CABINET_UNLOCK);
+                objectives[OBJ_TRAIN_KEY]=true;
+                applyScoreDelta(score,SCORE_TRAIN_KEY);
+                cout<<"The cabinet opens. You take the train key."<<endl;
+                return true;
+            }
+        } 
+       
+        }
 
-bool checkEndConditions(int energy, int time, const bool objectives[NUM_OBJECTIVES]){
-                        return false;
+bool checkEndConditions(int energy, int time, const bool objectives[NUM_OBJECTIVES])
+{
+    if(objectives[OBJ_MISSION_WON])
+    {
+        cout<<"Mission Compelete..."<<endl;
+        return true;
+    }
+    else if(energy<=0||time<=0)
+        {
+            cout<<"Game Over.."<<endl;
+            return true;
+        }
+        else{
+            return false;
+        }
+
                        }
 
 // Modular simulation loop using primitive variables
