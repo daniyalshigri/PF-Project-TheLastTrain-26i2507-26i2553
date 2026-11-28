@@ -99,6 +99,10 @@ bool isDirectlyConnected(int fromF, int fromR, int toF, int toR,
                             }
                            gap = smaller-1;
                            outConnType=horizontalConn[fromF-1][gap];
+                           if(outConnType=='1')
+                           { return
+                             false;
+                         }
                              return true;
                            }
                          //Stairs
@@ -159,7 +163,7 @@ bool canTraverse(int targetFloor, int targetRoom, char connType,
                     }
                     else if(connType=='2')
                     {
-                        return (lift2Operational ==true || emergencyTripsLeft>0);                      
+                       return ((lift2Operational && hasItem(inventory,inventoryCount,ENT_LIFT_PASS)) || emergencyTripsLeft>0);                    
                     }
                         return false;
 
