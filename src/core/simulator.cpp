@@ -68,7 +68,7 @@ void runSimulation(int& playerFloor, int& playerRoom,
         else if(stringEquals(Command,"move"))
         {
             int to_f;
-            cout<<"Enter the target : ";
+            cout<<"Enter the targetm Floor : ";
             cin>>to_f;
             cout<<"Enter the target room: ";
             int to_r;
