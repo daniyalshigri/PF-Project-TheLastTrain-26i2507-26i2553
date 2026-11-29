@@ -158,7 +158,7 @@ bool canTraverse(int targetFloor, int targetRoom, char connType,
                     }
                     else if(connType=='L')
                     { 
-                        bool item = hasItem(inventory,inventoryCount,'<');
+                        bool item = hasItem(inventory,inventoryCount,ENT_MASTER_KEY);
                         return item;
                     }
                     else if(connType=='2')

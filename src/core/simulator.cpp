@@ -26,11 +26,16 @@ void runSimulation(int& playerFloor, int& playerRoom,
                             cin>>playerRoom;
                            if (!cin)
                                       {
-                                 cout << "Invalid input! Enter numbers only." << endl;
-                                 cin.clear();
-                                   cin.ignore(1000, '\n');
-                            continue;
-                                }
+                                        if(cin.eof())
+    {
+        return;
+    }
+    cout << "Invalid input! Enter numbers only." << endl;
+    cin.clear();
+    cin.ignore(1000, '\n');
+    continue;
+
+         }
                          if(validateStartingRoom(playerFloor, playerRoom,
                           horizontalConn))
                           {
@@ -63,14 +68,15 @@ void runSimulation(int& playerFloor, int& playerRoom,
         else if(stringEquals(Command,"move"))
         {
             int to_f;
+            cout<<"Enter the target : ";
+            cin>>to_f;
+            cout<<"Enter the target room: ";
             int to_r;
-            cout<<"Enter the target floor then target room : "<<endl;
-            if (!(cin >> to_f >> to_r))
+            cin>>to_r;
+            if (!cin)
            {
-                   cout << "Invalid input! Please enter numbers only." << endl;
-                       cin.clear();
-                     cin.ignore(1000, '\n');
-                         continue;
+            break;
+                
             }
 
             handleMoveCommand(to_f, to_r,
@@ -126,11 +132,48 @@ void runSimulation(int& playerFloor, int& playerRoom,
                                     applyResourceDelta(energy,time,COST_ITEM_USE_ENERGY,COST_ITEM_USE_TIME);
                                 }
        }
+       else if(stringEquals(Command,"save"))
+       {
+        if(saveGameStateToFile("out/savegame.txt",
+                         playerFloor, playerRoom,
+                         energy, time, score,
+                         inventory,inventoryCount,
+                         objectives,emergencyTripsLeft,
+                         roomEntities,
+                         entityCounts))
+                         {
+                            cout<<"GAME SAVED SUCCESSFULLY."<<endl;
+                         }
+                         else
+                         {
+                          cout<<"Not Able to save ."<<endl;
+                         }
+       }
+       else if(stringEquals(Command,"load"))
+       {
+        if(loadGameStateFromFile("out/savegame.txt",
+                         playerFloor, playerRoom,
+                         energy, time, score,
+                         inventory,inventoryCount,
+                         objectives,emergencyTripsLeft,
+                         roomEntities,
+                         entityCounts))
+                         {
+                            cout<<"GAME LOADED SUCCESSFULLY."<<endl;
+                         }
+                         else
+                         {
+                          cout<<"Not Able to load ."<<endl;
+                         }
+       }
        else
        {
-         cout<<"Unknown command "<<endl;
+        cout<<"Unknown Command.."<<endl;
+
        }
-       if(playerFloor==5 && playerRoom==2 && objectives[OBJ_PASSENGER_RESCUED]&&objectives[OBJ_TRAIN_KEY]&&!objectives[OBJ_TRAIN_PREPARED])
+
+
+       if(playerFloor==5 && playerRoom==2 && objectives[OBJ_PASSENGER_RESCUED]&&objectives[OBJ_TRAIN_KEY]&& objectives[OBJ_CAT_SECURED]&&!objectives[OBJ_TRAIN_PREPARED])
        {
         objectives[OBJ_TRAIN_PREPARED]=true;
         applyScoreDelta(score,SCORE_PREPARE_TRAIN);
@@ -140,7 +183,11 @@ void runSimulation(int& playerFloor, int& playerRoom,
 
     if(checkEndConditions(energy,time,objectives))  
     {
-    //  writeGameSummaryReport();
+    if(!objectives[OBJ_MISSION_WON])
+      {
+    objectives[OBJ_MISSION_FAILED]=true;
+      }
+    writeGameSummaryReport("out/game_summary.txt",score,energy,time,objectives, objectives[OBJ_MISSION_WON]);
      break;
     }
 
@@ -485,7 +532,7 @@ bool checkEndConditions(int energy, int time, const bool objectives[NUM_OBJECTIV
 {
     if(objectives[OBJ_MISSION_WON])
     {
-        cout<<"Mission Compelete..."<<endl;
+        cout<<"Mission Complete..."<<endl;
         return true;
     }
     else if(energy<=0||time<=0)

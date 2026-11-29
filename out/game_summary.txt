@@ -1,0 +1,22 @@
+THE LAST TRAIN - GAME SUMMARY
+RESULT   :    VICTORY
+Final Score      : 480
+Remaining Energy : 16
+Remaining Time   : 7
+Objectives : 
+Objective 1: DONE
+Objective 2: DONE
+Objective 3: DONE
+Objective 4: DONE
+Objective 5: DONE
+Objective 6: DONE
+Objective 7: NOT DONE
+Objective 8: NOT DONE
+Objective 9: NOT DONE
+Objective 10: NOT DONE
+Objective 11: DONE
+Objective 12: DONE
+Objective 13: DONE
+Objective 14: DONE
+Objective 15: DONE
+Objective 16: NOT DONE
