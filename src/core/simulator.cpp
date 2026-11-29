@@ -20,9 +20,9 @@ void runSimulation(int& playerFloor, int& playerRoom,
        
         while(true)
                           {
-                            cout<<"Start Floor :";                      
+                            cout<<"Start Floor :"<<endl;                      
                             cin>>playerFloor;
-                            cout<<"Start Room :";
+                            cout<<"Start Room :"<<endl;
                             cin>>playerRoom;
                            if (!cin)
                                       {

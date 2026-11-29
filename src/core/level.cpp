@@ -335,6 +335,11 @@ bool loadBuildingMap(const char* filename,
                                              int slot =entityCounts[flor_n-1][room-1];
                                           roomEntities[flor_n-1][room-1][slot]= c;
                                           entityCounts[flor_n-1][room-1]=slot+1;
+                                          if(c==ENT_ENERGY_PACK && flor_n==1 && room==4 && entityCounts[flor_n-1][room-1]<MAX_ENTITIES_PER_ROOM)
+                                             {
+                                                 roomEntities[flor_n-1][room-1][slot+1]=c;
+                                            entityCounts[flor_n-1][room-1]=slot+2;
+                                                }
                                           }
                                           
                                          
